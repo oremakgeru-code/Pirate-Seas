@@ -1,0 +1,27 @@
+
+-- PIRATE SEA
+-- Player Leaderstats System
+
+game.Players.PlayerAdded:Connect(function(player)
+
+    local leaderstats = Instance.new("Folder")
+    leaderstats.Name = "leaderstats"
+    leaderstats.Parent = player
+
+    local level = Instance.new("IntValue")
+    level.Name = "Level"
+    level.Value = 1
+    level.Parent = leaderstats
+
+    local gold = Instance.new("IntValue")
+    gold.Name = "Gold"
+    gold.Value = 500
+    gold.Parent = leaderstats
+
+    local bounty = Instance.new("IntValue")
+    bounty.Name = "Bounty"
+    bounty.Value = 0
+    bounty.Parent = leaderstats
+
+    print(player.Name .. " joined Pirate Sea!")
+end)
