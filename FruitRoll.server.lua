@@ -1,3 +1,4 @@
+
 -- PIRATE SEA - FRUIT ROLL SYSTEM
 
 local Players = game:GetService("Players")
@@ -37,7 +38,7 @@ local function refreshStock()
     nextRefresh = os.time() + REFRESH_TIME
 end
 
-local function stockIsValid()
+local function checkStock()
     if os.time() >= nextRefresh then
         refreshStock()
     end
@@ -70,12 +71,16 @@ end
 refreshStock()
 
 getFruitStock.OnServerInvoke = function(player)
-    stockIsValid()
+    checkStock()
     return currentStock, nextRefresh
 end
 
 rollFruit.OnServerInvoke = function(player)
-    stockIsValid()
+    checkStock()
+
+    if player:GetAttribute("FruitDataLoaded") ~= true then
+        return false, "Your fruit inventory is still loading!"
+    end
 
     local leaderstats = player:FindFirstChild("leaderstats")
     local gold = leaderstats and leaderstats:FindFirstChild("Gold")
@@ -84,16 +89,16 @@ rollFruit.OnServerInvoke = function(player)
         return false, "Not enough Gold!"
     end
 
-    local fruit = chooseFruit()
-
-    if not fruit then
-        return false, "No fruits in stock!"
-    end
-
     local inventory = player:FindFirstChild("FruitInventory")
 
     if not inventory then
         return false, "Inventory not found!"
+    end
+
+    local fruit = chooseFruit()
+
+    if not fruit then
+        return false, "No fruits in stock!"
     end
 
     gold.Value -= ROLL_PRICE
@@ -101,6 +106,7 @@ rollFruit.OnServerInvoke = function(player)
     local item = Instance.new("StringValue")
     item.Name = fruit.Name .. "_" .. tostring(os.time()) .. "_" .. tostring(math.random(1000, 9999))
     item.Value = fruit.Rarity
+    item:SetAttribute("FruitName", fruit.Name)
     item.Parent = inventory
 
     return true, fruit.Name, fruit.Rarity
