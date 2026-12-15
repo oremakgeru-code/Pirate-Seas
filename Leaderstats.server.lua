@@ -6,30 +6,9 @@ local DataStoreService = game:GetService("DataStoreService")
 
 local playerStore = DataStoreService:GetDataStore("PirateSea_PlayerData_V1")
 
-local function savePlayer(player)
-    local leaderstats = player:FindFirstChild("leaderstats")
-    if not leaderstats then return end
+local function setupPlayer(player)
+    player:SetAttribute("PlayerDataLoaded", false)
 
-    local data = {
-        Level = leaderstats.Level.Value,
-        Gold = leaderstats.Gold.Value,
-        Bounty = leaderstats.Bounty.Value
-    }
-
-    local success, err = pcall(function()
-        playerStore:UpdateAsync("Player_" .. player.UserId, function()
-            return data
-        end)
-    end)
-
-    if not success then
-        warn("Could not save " .. player.Name .. ": " .. tostring(err))
-    else
-        print("Saved data for " .. player.Name)
-    end
-end
-
-Players.PlayerAdded:Connect(function(player)
     local leaderstats = Instance.new("Folder")
     leaderstats.Name = "leaderstats"
     leaderstats.Parent = player
@@ -53,18 +32,60 @@ Players.PlayerAdded:Connect(function(player)
         return playerStore:GetAsync("Player_" .. player.UserId)
     end)
 
-    if success and type(data) == "table" then
+    if not success then
+        warn("Could not load data for " .. player.Name)
+        player:SetAttribute("PlayerDataLoadFailed", true)
+        return
+    end
+
+    if type(data) == "table" then
         level.Value = tonumber(data.Level) or 1
         gold.Value = tonumber(data.Gold) or 500
         bounty.Value = tonumber(data.Bounty) or 0
-    elseif not success then
-        warn("Could not load data for " .. player.Name)
     end
 
-    print(player.Name .. " joined Pirate Sea!")
-end)
+    player:SetAttribute("PlayerDataLoaded", true)
+    print("Player data loaded for " .. player.Name)
+end
 
+local function savePlayer(player)
+    if player:GetAttribute("PlayerDataLoaded") ~= true then
+        warn("Skipped save: player data was not loaded")
+        return
+    end
+
+    local leaderstats = player:FindFirstChild("leaderstats")
+    if not leaderstats then return end
+
+    local level = leaderstats:FindFirstChild("Level")
+    local gold = leaderstats:FindFirstChild("Gold")
+    local bounty = leaderstats:FindFirstChild("Bounty")
+
+    if not level or not gold or not bounty then return end
+
+    local data = {
+        Level = level.Value,
+        Gold = gold.Value,
+        Bounty = bounty.Value
+    }
+
+    local success, err = pcall(function()
+        playerStore:SetAsync("Player_" .. player.UserId, data)
+    end)
+
+    if not success then
+        warn("Could not save " .. player.Name .. ": " .. tostring(err))
+    else
+        print("Saved data for " .. player.Name)
+    end
+end
+
+Players.PlayerAdded:Connect(setupPlayer)
 Players.PlayerRemoving:Connect(savePlayer)
+
+for _, player in ipairs(Players:GetPlayers()) do
+    task.spawn(setupPlayer, player)
+end
 
 game:BindToClose(function()
     for _, player in ipairs(Players:GetPlayers()) do
