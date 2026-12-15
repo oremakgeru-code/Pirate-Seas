@@ -1,6 +1,5 @@
 
 -- PIRATE SEAS | POWER SHOP CLIENT
--- Place in StarterPlayerScripts as a LocalScript
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -9,17 +8,32 @@ local player = Players.LocalPlayer
 local playerGui = player:WaitForChild("PlayerGui")
 
 local oldGui = playerGui:FindFirstChild("PowerShopGui")
-if oldGui then
-	oldGui:Destroy()
-end
+if oldGui then oldGui:Destroy() end
 
 local powers = {
-	{Name = "Inferno", Price = 500, Description = "Master the flames."},
-	{Name = "Frost", Price = 750, Description = "Control the ice."},
-	{Name = "Void", Price = 1200, Description = "Harness dark energy."},
-	{Name = "Thunder", Price = 1500, Description = "Command lightning."},
-	{Name = "Light", Price = 2000, Description = "Move with light."},
-	{Name = "Shadow", Price = 2500, Description = "Master the shadows."},
+	{"Blast",500},
+	{"Tornado",750},
+	{"Slash",1000},
+	{"Inferno",2500},
+	{"Frost",3000},
+	{"Dune",3500},
+	{"Abyss",5000},
+	{"Crystal",6000},
+	{"Radiance",10000},
+	{"Lava",12000},
+	{"Phantom",15000},
+	{"Thunder",25000},
+	{"Rift",30000},
+	{"Mochi",40000},
+	{"Nightfall",50000},
+	{"Toxic",65000},
+	{"Soul",80000},
+	{"Wyrm",100000},
+	{"Void",150000},
+	{"Galaxy",200000},
+	{"Time",250000},
+	{"Storm",300000},
+	{"Celestial",500000}
 }
 
 local gui = Instance.new("ScreenGui")
@@ -27,117 +41,122 @@ gui.Name = "PowerShopGui"
 gui.ResetOnSpawn = false
 gui.Parent = playerGui
 
-local openButton = Instance.new("TextButton")
-openButton.Name = "OpenShop"
-openButton.Size = UDim2.new(0, 120, 0, 45)
-openButton.Position = UDim2.new(0, 15, 0.5, 0)
-openButton.BackgroundColor3 = Color3.fromRGB(20, 20, 20)
-openButton.TextColor3 = Color3.fromRGB(255, 190, 40)
-openButton.Text = "POWER SHOP"
-openButton.TextScaled = true
-openButton.Font = Enum.Font.GothamBold
-openButton.Parent = gui
+local open = Instance.new("TextButton")
+open.Size = UDim2.new(0,140,0,45)
+open.Position = UDim2.new(0,10,0.5,0)
+open.Text = "POWER SHOP"
+open.TextScaled = true
+open.BackgroundColor3 = Color3.fromRGB(25,25,25)
+open.TextColor3 = Color3.fromRGB(255,190,40)
+open.Parent = gui
 
 local frame = Instance.new("Frame")
-frame.Name = "ShopFrame"
-frame.Size = UDim2.new(0.85, 0, 0.7, 0)
-frame.Position = UDim2.new(0.075, 0, 0.15, 0)
-frame.BackgroundColor3 = Color3.fromRGB(15, 15, 20)
+frame.Size = UDim2.new(0.9,0,0.75,0)
+frame.Position = UDim2.new(0.05,0,0.12,0)
+frame.BackgroundColor3 = Color3.fromRGB(15,15,20)
 frame.Visible = false
 frame.Parent = gui
 
 local corner = Instance.new("UICorner")
-corner.CornerRadius = UDim.new(0, 14)
+corner.CornerRadius = UDim.new(0,15)
 corner.Parent = frame
 
 local title = Instance.new("TextLabel")
-title.Size = UDim2.new(0.75, 0, 0, 50)
-title.Position = UDim2.new(0.05, 0, 0, 5)
+title.Size = UDim2.new(0.8,0,0,45)
+title.Position = UDim2.new(0.05,0,0,5)
 title.BackgroundTransparency = 1
 title.Text = "PIRATE SEAS | POWERS"
-title.TextColor3 = Color3.fromRGB(255, 190, 40)
+title.TextColor3 = Color3.fromRGB(255,190,40)
 title.TextScaled = true
 title.Font = Enum.Font.GothamBold
 title.Parent = frame
 
 local close = Instance.new("TextButton")
-close.Size = UDim2.new(0, 40, 0, 40)
-close.Position = UDim2.new(1, -48, 0, 8)
+close.Size = UDim2.new(0,40,0,40)
+close.Position = UDim2.new(1,-45,0,5)
 close.Text = "X"
 close.TextScaled = true
-close.BackgroundColor3 = Color3.fromRGB(120, 30, 30)
-close.TextColor3 = Color3.new(1, 1, 1)
 close.Parent = frame
 
+local status = Instance.new("TextLabel")
+status.Size = UDim2.new(0.9,0,0,35)
+status.Position = UDim2.new(0.05,0,0.12,0)
+status.BackgroundTransparency = 1
+status.Text = "Choose your power!"
+status.TextColor3 = Color3.new(1,1,1)
+status.TextScaled = true
+status.Parent = frame
+
 local scroll = Instance.new("ScrollingFrame")
-scroll.Size = UDim2.new(0.9, 0, 0.78, 0)
-scroll.Position = UDim2.new(0.05, 0, 0.17, 0)
+scroll.Size = UDim2.new(0.9,0,0.75,0)
+scroll.Position = UDim2.new(0.05,0,0.22,0)
 scroll.BackgroundTransparency = 1
 scroll.BorderSizePixel = 0
 scroll.ScrollBarThickness = 5
 scroll.AutomaticCanvasSize = Enum.AutomaticSize.Y
-scroll.CanvasSize = UDim2.new(0, 0, 0, 0)
+scroll.CanvasSize = UDim2.new(0,0,0,0)
 scroll.Parent = frame
 
 local layout = Instance.new("UIListLayout")
-layout.Padding = UDim.new(0, 10)
+layout.Padding = UDim.new(0,8)
 layout.Parent = scroll
 
 for _, power in ipairs(powers) do
+	local name = power[1]
+	local price = power[2]
+
 	local card = Instance.new("Frame")
-	card.Size = UDim2.new(1, -10, 0, 95)
-	card.BackgroundColor3 = Color3.fromRGB(30, 30, 38)
+	card.Size = UDim2.new(1,-8,0,65)
+	card.BackgroundColor3 = Color3.fromRGB(35,35,45)
 	card.Parent = scroll
 
-	local cardCorner = Instance.new("UICorner")
-	cardCorner.CornerRadius = UDim.new(0, 10)
-	cardCorner.Parent = card
-
-	local name = Instance.new("TextLabel")
-	name.Size = UDim2.new(0.55, 0, 0, 30)
-	name.Position = UDim2.new(0.04, 0, 0.08, 0)
-	name.BackgroundTransparency = 1
-	name.Text = power.Name
-	name.TextColor3 = Color3.fromRGB(255, 190, 40)
-	name.TextScaled = true
-	name.Font = Enum.Font.GothamBold
-	name.TextXAlignment = Enum.TextXAlignment.Left
-	name.Parent = card
-
-	local description = Instance.new("TextLabel")
-	description.Size = UDim2.new(0.55, 0, 0, 35)
-	description.Position = UDim2.new(0.04, 0, 0.45, 0)
-	description.BackgroundTransparency = 1
-	description.Text = power.Description
-	description.TextColor3 = Color3.fromRGB(200, 200, 200)
-	description.TextScaled = true
-	description.Parent = card
+	local label = Instance.new("TextLabel")
+	label.Size = UDim2.new(0.55,0,1,0)
+	label.Position = UDim2.new(0.03,0,0,0)
+	label.BackgroundTransparency = 1
+	label.Text = name .. "\n" .. price .. " GOLD"
+	label.TextColor3 = Color3.fromRGB(255,190,40)
+	label.TextScaled = true
+	label.Font = Enum.Font.GothamBold
+	label.Parent = card
 
 	local buy = Instance.new("TextButton")
-	buy.Size = UDim2.new(0.32, 0, 0.55, 0)
-	buy.Position = UDim2.new(0.64, 0, 0.23, 0)
-	buy.BackgroundColor3 = Color3.fromRGB(180, 120, 25)
-	buy.TextColor3 = Color3.new(1, 1, 1)
-	buy.Text = "BUY\n" .. power.Price .. " GOLD"
+	buy.Size = UDim2.new(0.32,0,0.7,0)
+	buy.Position = UDim2.new(0.64,0,0.15,0)
+	buy.Text = "BUY"
 	buy.TextScaled = true
-	buy.Font = Enum.Font.GothamBold
+	buy.BackgroundColor3 = Color3.fromRGB(170,110,25)
+	buy.TextColor3 = Color3.new(1,1,1)
 	buy.Parent = card
 
-	local buyCorner = Instance.new("UICorner")
-	buyCorner.CornerRadius = UDim.new(0, 8)
-	buyCorner.Parent = buy
-
 	buy.Activated:Connect(function()
-		local remote = ReplicatedStorage:FindFirstChild("BuyPower")
-		if remote then
-			remote:FireServer(power.Name)
+		buy.Active = false
+		buy.Text = "WAIT"
+
+		local remote = ReplicatedStorage:WaitForChild("BuyPower")
+
+		local success, message = pcall(function()
+			return remote:InvokeServer(name)
+		end)
+
+		if success then
+			status.Text = message
+			if message and string.find(message,"Successfully bought") then
+				buy.Text = "OWNED"
+				buy.BackgroundColor3 = Color3.fromRGB(35,120,65)
+			else
+				buy.Text = "BUY"
+				buy.Active = true
+			end
 		else
-			warn("BuyPower RemoteEvent not found!")
+			status.Text = "Purchase failed. Try again."
+			buy.Text = "BUY"
+			buy.Active = true
 		end
 	end)
 end
 
-openButton.Activated:Connect(function()
+open.Activated:Connect(function()
 	frame.Visible = true
 end)
 
@@ -146,4 +165,3 @@ close.Activated:Connect(function()
 end)
 
 print("Pirate Seas Power Shop Loaded!")
-
