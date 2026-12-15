@@ -1,4 +1,3 @@
-
 -- PIRATE SEA - POWER SHOP
 -- Place later in ServerScriptService
 
@@ -79,4 +78,3 @@ buyPower.OnServerInvoke = function(player, powerName)
 
     return true, "You bought " .. powerName .. "!"
 end
-
