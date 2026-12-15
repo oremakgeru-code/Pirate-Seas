@@ -1,74 +1,46 @@
+-- PIRATE SEA - MOBILE FRUIT ABILITY BUTTON
 
--- PIRATE SEA
--- FruitAbilities.client.lua
-
-local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Players = game:GetService("Players")
 
 local player = Players.LocalPlayer
-local abilityEvent = ReplicatedStorage:WaitForChild("UseFruitAbility")
+local useAbility = ReplicatedStorage:WaitForChild("UseFruitAbility")
 
 local gui = Instance.new("ScreenGui")
-gui.Name = "FruitAbilitiesGui"
+gui.Name = "FruitAbilityUI"
 gui.ResetOnSpawn = false
 gui.Parent = player:WaitForChild("PlayerGui")
 
--- Ability button
-local abilityButton = Instance.new("TextButton")
-abilityButton.Name = "AbilityButton"
-abilityButton.Size = UDim2.new(0, 145, 0, 60)
-abilityButton.Position = UDim2.new(1, -165, 1, -115)
-abilityButton.BackgroundColor3 = Color3.fromRGB(160, 65, 35)
-abilityButton.TextColor3 = Color3.new(1, 1, 1)
-abilityButton.Text = "🔥 ABILITY"
-abilityButton.TextScaled = true
-abilityButton.Font = Enum.Font.GothamBold
-abilityButton.Parent = gui
+local button = Instance.new("TextButton")
+button.Name = "AbilityButton"
+button.Size = UDim2.new(0, 145, 0, 55)
+button.Position = UDim2.new(1, -165, 1, -120)
+button.BackgroundColor3 = Color3.fromRGB(255, 115, 25)
+button.TextColor3 = Color3.new(1, 1, 1)
+button.Text = "USE ABILITY"
+button.TextScaled = true
+button.Parent = gui
 
-local corner = Instance.new("UICorner")
-corner.CornerRadius = UDim.new(0, 15)
-corner.Parent = abilityButton
+local cooldown = 5
+local ready = true
 
-local equipped = player:WaitForChild("EquippedFruit")
-
-local function updateButton()
-    if equipped.Value == "" then
-        abilityButton.Text = "NO FRUIT"
-        abilityButton.BackgroundColor3 = Color3.fromRGB(75, 75, 75)
-    else
-        abilityButton.Text = "⚡ " .. equipped.Value
-        abilityButton.BackgroundColor3 = Color3.fromRGB(160, 65, 35)
-    end
-end
-
-equipped.Changed:Connect(updateButton)
-updateButton()
-
-local coolingDown = false
-
-abilityButton.MouseButton1Click:Connect(function()
-    if coolingDown or equipped.Value == "" then
+button.MouseButton1Click:Connect(function()
+    if not ready then
         return
     end
 
-    coolingDown = true
-    abilityButton.Text = "RECHARGING..."
+    ready = false
+    button.Text = "COOLDOWN..."
+    button.BackgroundColor3 = Color3.fromRGB(90, 90, 90)
 
-    abilityEvent:FireServer()
+    useAbility:FireServer()
 
-    for seconds = 5, 1, -1 do
+    for i = cooldown, 1, -1 do
+        button.Text = "READY IN " .. i
         task.wait(1)
-
-        if equipped.Value == "" then
-            break
-        end
-
-        abilityButton.Text = "COOLDOWN " .. seconds
     end
 
-    updateButton()
-    coolingDown = false
+    button.Text = "USE ABILITY"
+    button.BackgroundColor3 = Color3.fromRGB(255, 115, 25)
+    ready = true
 end)
-
-print("Pirate Sea Mobile Ability Button Loaded!")
-
