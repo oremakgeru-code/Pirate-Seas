@@ -1,27 +1,13 @@
-
--- PIRATE SEA
--- FruitInventory.server.lua
+-- PIRATE SEA - FRUIT INVENTORY
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
-local function getRemote(name)
-    local remote = ReplicatedStorage:FindFirstChild(name)
+local getInventory = ReplicatedStorage:WaitForChild("GetFruitInventory")
+local equipFruit = ReplicatedStorage:WaitForChild("EquipFruit")
+local unequipFruit = ReplicatedStorage:WaitForChild("UnequipFruit")
 
-    if not remote then
-        remote = Instance.new("RemoteFunction")
-        remote.Name = name
-        remote.Parent = ReplicatedStorage
-    end
-
-    return remote
-end
-
-local getInventory = getRemote("GetFruitInventory")
-local equipFruit = getRemote("EquipFruit")
-local unequipFruit = getRemote("UnequipFruit")
-
-local function setupPlayer(player)
+local function getInventoryFolder(player)
     local inventory = player:FindFirstChild("FruitInventory")
 
     if not inventory then
@@ -30,80 +16,57 @@ local function setupPlayer(player)
         inventory.Parent = player
     end
 
+    return inventory
+end
+
+getInventory.OnServerInvoke = function(player)
+    local inventory = getInventoryFolder(player)
+    local fruits = {}
+
+    for _, item in ipairs(inventory:GetChildren()) do
+        if item:IsA("StringValue") then
+            table.insert(fruits, {
+                Id = item.Name,
+                Name = item.Name:match("^(.-)_") or item.Name,
+                Rarity = item.Value
+            })
+        end
+    end
+
+    return fruits
+end
+
+equipFruit.OnServerInvoke = function(player, fruitId)
+    if typeof(fruitId) ~= "string" then
+        return false, "Invalid fruit!"
+    end
+
+    local inventory = getInventoryFolder(player)
+    local fruit = inventory:FindFirstChild(fruitId)
+
+    if not fruit or not fruit:IsA("StringValue") then
+        return false, "Fruit not found!"
+    end
+
     local equipped = player:FindFirstChild("EquippedFruit")
 
     if not equipped then
         equipped = Instance.new("StringValue")
         equipped.Name = "EquippedFruit"
-        equipped.Value = ""
         equipped.Parent = player
     end
+
+    equipped.Value = fruit.Name:match("^(.-)_") or fruit.Name
+
+    return true, equipped.Value
 end
 
-Players.PlayerAdded:Connect(setupPlayer)
-
-for _, player in ipairs(Players:GetPlayers()) do
-    setupPlayer(player)
-end
-
--- Return inventory
-getInventory.OnServerInvoke = function(player)
-    local inventory = player:FindFirstChild("FruitInventory")
-
-    if not inventory then
-        return {}
-    end
-
-    local result = {}
-
-    for _, fruit in ipairs(inventory:GetChildren()) do
-        if fruit:IsA("StringValue") then
-            table.insert(result, {
-                Name = fruit.Name,
-                Rarity = fruit.Value
-            })
-        end
-    end
-
-    return result
-end
-
--- Equip fruit
-equipFruit.OnServerInvoke = function(player, fruitName)
-    if typeof(fruitName) ~= "string" then
-        return false, "Invalid fruit!"
-    end
-
-    local inventory = player:FindFirstChild("FruitInventory")
-    local equipped = player:FindFirstChild("EquippedFruit")
-
-    if not inventory or not equipped then
-        return false, "Inventory unavailable!"
-    end
-
-    local fruit = inventory:FindFirstChild(fruitName)
-
-    if not fruit or not fruit:IsA("StringValue") then
-        return false, "You don't own this fruit!"
-    end
-
-    equipped.Value = fruitName
-
-    return true, "Equipped " .. fruitName .. "!"
-end
-
--- Unequip fruit
 unequipFruit.OnServerInvoke = function(player)
     local equipped = player:FindFirstChild("EquippedFruit")
 
-    if not equipped then
-        return false, "No equipped fruit!"
+    if equipped then
+        equipped.Value = ""
     end
 
-    equipped.Value = ""
-
-    return true, "Fruit unequipped!"
+    return true
 end
-
-print("Pirate Sea Fruit Inventory Loaded!")
-
