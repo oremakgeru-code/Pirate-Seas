@@ -1,5 +1,6 @@
 
--- PIRATE SEA - POWER SHOP + DATA SAVING
+-- PIRATE SEA - POWER SHOP
+-- ServerScriptService
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -7,194 +8,166 @@ local DataStoreService = game:GetService("DataStoreService")
 
 local powerStore = DataStoreService:GetDataStore("PirateSea_Powers_V1")
 
+local buyPower = ReplicatedStorage:WaitForChild("BuyPower")
+local equipPower = ReplicatedStorage:WaitForChild("EquipPower")
+
 local powers = {
     Inferno = {
         Price = 500,
-        Description = "Control the power of fire!"
+        Description = "Control the power of fire."
     },
-
     Frost = {
         Price = 750,
-        Description = "Master the power of ice!"
+        Description = "Control the power of ice."
     },
-
     Void = {
         Price = 1200,
-        Description = "Control the power of darkness!"
+        Description = "Control the power of darkness."
     }
 }
 
-local function getRemote(name)
-    local remote = ReplicatedStorage:FindFirstChild(name)
-
-    if not remote then
-        remote = Instance.new("RemoteFunction")
-        remote.Name = name
-        remote.Parent = ReplicatedStorage
-    end
-
-    return remote
-end
-
-local buyPower = getRemote("BuyPower")
-local equipPower = getRemote("EquipPower")
-
 local function getGold(player)
     local leaderstats = player:FindFirstChild("leaderstats")
-    return leaderstats and leaderstats:FindFirstChild("Gold")
+    if not leaderstats then return nil end
+
+    return leaderstats:FindFirstChild("Gold")
+end
+
+local function savePowers(player)
+    if player:GetAttribute("PowerDataLoaded") ~= true then
+        return
+    end
+
+    local inventory = player:FindFirstChild("PowerInventory")
+    local equipped = player:FindFirstChild("EquippedPower")
+    if not inventory or not equipped then return end
+
+    local owned = {}
+
+    for _, power in ipairs(inventory:GetChildren()) do
+        if power:IsA("BoolValue") and power.Value then
+            owned[power.Name] = true
+        end
+    end
+
+    local data = {
+        Owned = owned,
+        EquippedPower = equipped.Value
+    }
+
+    local success, err = pcall(function()
+        powerStore:SetAsync(player.UserId, data)
+    end)
+
+    if not success then
+        warn("Could not save powers for " .. player.Name .. ": " .. tostring(err))
+    end
 end
 
 local function setupPlayer(player)
     player:SetAttribute("PowerDataLoaded", false)
 
-    local inventory = player:FindFirstChild("PowerInventory")
+    local inventory = Instance.new("Folder")
+    inventory.Name = "PowerInventory"
+    inventory.Parent = player
 
-    if not inventory then
-        inventory = Instance.new("Folder")
-        inventory.Name = "PowerInventory"
-        inventory.Parent = player
-    end
+    local equipped = Instance.new("StringValue")
+    equipped.Name = "EquippedPower"
+    equipped.Value = "Inferno"
+    equipped.Parent = player
 
-    local equipped = player:FindFirstChild("EquippedPower")
-
-    if not equipped then
-        equipped = Instance.new("StringValue")
-        equipped.Name = "EquippedPower"
-        equipped.Parent = player
-    end
+    local starter = Instance.new("BoolValue")
+    starter.Name = "Inferno"
+    starter.Value = true
+    starter.Parent = inventory
 
     local success, data = pcall(function()
-        return powerStore:GetAsync("Player_" .. player.UserId)
+        return powerStore:GetAsync(player.UserId)
     end)
 
     if not success then
+        player:SetAttribute("PowerDataLoadFailed", true)
         warn("Could not load powers for " .. player.Name)
         return
     end
 
-    if type(data) == "table" and type(data.Owned) == "table" then
-        for powerName, isOwned in pairs(data.Owned) do
-            if powers[powerName] and isOwned == true then
-                local owned = inventory:FindFirstChild(powerName)
+    if type(data) == "table" then
+        if type(data.Owned) == "table" then
+            for powerName, isOwned in pairs(data.Owned) do
+                if powers[powerName] and isOwned == true then
+                    local value = inventory:FindFirstChild(powerName)
 
-                if not owned then
-                    owned = Instance.new("BoolValue")
-                    owned.Name = powerName
-                    owned.Parent = inventory
+                    if not value then
+                        value = Instance.new("BoolValue")
+                        value.Name = powerName
+                        value.Parent = inventory
+                    end
+
+                    value.Value = true
                 end
-
-                owned.Value = true
             end
         end
-    end
 
-    -- Inferno is the starter power.
-    local starter = inventory:FindFirstChild("Inferno")
+        if type(data.EquippedPower) == "string"
+            and powers[data.EquippedPower]
+            and inventory:FindFirstChild(data.EquippedPower) then
 
-    if not starter then
-        starter = Instance.new("BoolValue")
-        starter.Name = "Inferno"
-        starter.Parent = inventory
-    end
-
-    starter.Value = true
-
-    if type(data) == "table"
-        and type(data.EquippedPower) == "string"
-        and powers[data.EquippedPower]
-        and inventory:FindFirstChild(data.EquippedPower) then
-
-        equipped.Value = data.EquippedPower
-    else
-        equipped.Value = "Inferno"
+            equipped.Value = data.EquippedPower
+        end
     end
 
     player:SetAttribute("PowerDataLoaded", true)
-
-    print("Power data loaded for " .. player.Name)
-end
-
-local function savePlayer(player)
-    if player:GetAttribute("PowerDataLoaded") ~= true then
-        warn("Skipped power save: data not loaded for " .. player.Name)
-        return
-    end
-
-    local inventory = player:FindFirstChild("PowerInventory")
-    local equipped = player:FindFirstChild("EquippedPower")
-
-    if not inventory or not equipped then
-        return
-    end
-
-    local ownedPowers = {}
-
-    for _, item in ipairs(inventory:GetChildren()) do
-        if item:IsA("BoolValue") and item.Value and powers[item.Name] then
-            ownedPowers[item.Name] = true
-        end
-    end
-
-    local data = {
-        Owned = ownedPowers,
-        EquippedPower = equipped.Value
-    }
-
-    local success, err = pcall(function()
-        powerStore:SetAsync("Player_" .. player.UserId, data)
-    end)
-
-    if not success then
-        warn("Power save failed for " .. player.Name .. ": " .. tostring(err))
-    else
-        print("Power data saved for " .. player.Name)
-    end
-end
-
-Players.PlayerAdded:Connect(setupPlayer)
-Players.PlayerRemoving:Connect(savePlayer)
-
-for _, player in ipairs(Players:GetPlayers()) do
-    task.spawn(setupPlayer, player)
 end
 
 buyPower.OnServerInvoke = function(player, powerName)
+    if player:GetAttribute("PlayerDataLoaded") ~= true then
+        return false, "Player data is still loading!"
+    end
+
     if player:GetAttribute("PowerDataLoaded") ~= true then
         return false, "Power data is still loading!"
     end
 
     local power = powers[powerName]
-
     if not power then
         return false, "Invalid power!"
     end
 
     local inventory = player:FindFirstChild("PowerInventory")
-    local gold = getGold(player)
-
-    if not inventory or not gold then
-        return false, "Player data not ready!"
+    if not inventory then
+        return false, "Inventory not found!"
     end
 
     if inventory:FindFirstChild(powerName) then
         return false, "You already own this power!"
     end
 
+    local gold = getGold(player)
+    if not gold then
+        return false, "Gold not found!"
+    end
+
     if gold.Value < power.Price then
         return false, "Not enough Gold!"
     end
 
-    gold.Value -= power.Price
+    gold.Value = gold.Value - power.Price
 
     local owned = Instance.new("BoolValue")
     owned.Name = powerName
     owned.Value = true
     owned.Parent = inventory
 
-    return true, "You bought " .. powerName .. "!"
+    savePowers(player)
+
+    return true, "Successfully bought " .. powerName .. "!"
 end
 
 equipPower.OnServerInvoke = function(player, powerName)
+    if player:GetAttribute("PlayerDataLoaded") ~= true then
+        return false, "Player data is still loading!"
+    end
+
     if player:GetAttribute("PowerDataLoaded") ~= true then
         return false, "Power data is still loading!"
     end
@@ -203,11 +176,7 @@ equipPower.OnServerInvoke = function(player, powerName)
     local equipped = player:FindFirstChild("EquippedPower")
 
     if not inventory or not equipped then
-        return false, "Inventory not ready!"
-    end
-
-    if not powers[powerName] then
-        return false, "Invalid power!"
+        return false, "Inventory not found!"
     end
 
     local owned = inventory:FindFirstChild(powerName)
@@ -217,14 +186,17 @@ equipPower.OnServerInvoke = function(player, powerName)
     end
 
     equipped.Value = powerName
+    savePowers(player)
 
     return true, "Equipped " .. powerName .. "!"
 end
 
+Players.PlayerAdded:Connect(setupPlayer)
+
+Players.PlayerRemoving:Connect(savePowers)
+
 game:BindToClose(function()
     for _, player in ipairs(Players:GetPlayers()) do
-        savePlayer(player)
+        savePowers(player)
     end
 end)
-
-print("Pirate Sea Power Shop and Saving Loaded!")
